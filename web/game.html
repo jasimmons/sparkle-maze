@@ -101,7 +101,7 @@ button:focus-visible { outline: 4px solid var(--lilac); outline-offset: 2px; }
 .card {
   background: var(--cream); border-radius: 28px; padding: 22px 26px; text-align: center;
   box-shadow: 0 8px 0 #f0c9de, 0 20px 40px rgba(91, 42, 89, 0.2);
-  border: 4px solid #fff; max-width: min(440px, 100%); box-sizing: border-box;
+  border: 4px solid #fff; max-width: min(520px, 100%); box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; gap: 12px;
   animation: pop 0.45s cubic-bezier(.2, 1.6, .4, 1);
 }
@@ -113,8 +113,8 @@ button:focus-visible { outline: 4px solid var(--lilac); outline-offset: 2px; }
 .card .pill.ghost { background: var(--cream); color: var(--ink); box-shadow: 0 4px 0 #f0c9de; font-size: 18px; padding: 8px 18px; }
 .card .pill:disabled { opacity: .6; cursor: wait; }
 .card .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.heroes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
-.hero { border: 4px solid #fff; border-radius: 22px; background: #fde8f3; cursor: pointer; padding: 6px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 4px 0 #f0c9de; font-family: var(--display); font-weight: 800; font-size: 17px; color: var(--ink); }
+.heroes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.hero { border: 4px solid #fff; border-radius: 22px; background: #fde8f3; cursor: pointer; padding: 6px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 4px 0 #f0c9de; font-family: var(--display); font-weight: 800; font-size: 15px; min-width: 0; color: var(--ink); }
 .hero canvas { width: 100%; max-width: 110px; aspect-ratio: 9 / 8; height: auto; }
 .hero[aria-checked="true"] { border-color: var(--berry); background: #ffd3e6; box-shadow: 0 4px 0 var(--berry-deep); }
 .hero:active { transform: translateY(3px); box-shadow: none; }
@@ -144,6 +144,8 @@ button:focus-visible { outline: 4px solid var(--lilac); outline-offset: 2px; }
   .pill { padding: 10px 12px; }
   .controls { gap: 6px; }
 }
+@media (max-width: 420px) { .heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero canvas { max-width: 90px; } }
+.card p.power { font-size: 15px; color: var(--berry-deep); }
 @media (prefers-reduced-motion: reduce) { .card, .die.rolling, .chest-icon.float svg, .chest-icon.spin svg { animation: none; } }
 </style>
 
@@ -179,8 +181,10 @@ button:focus-visible { outline: 4px solid var(--lilac); outline-offset: 2px; }
           <button class="hero" role="radio" data-hero="bunny"><canvas width="180" height="160" aria-hidden="true"></canvas>Bunny</button>
           <button class="hero" role="radio" data-hero="axolotl"><canvas width="180" height="160" aria-hidden="true"></canvas>Axolotl</button>
           <button class="hero" role="radio" data-hero="unicorn"><canvas width="180" height="160" aria-hidden="true"></canvas>Unicorn</button>
+          <button class="hero" role="radio" data-hero="capybara"><canvas width="180" height="160" aria-hidden="true"></canvas>Capybara</button>
         </div>
         <p id="heroHello">Hi, I'm Pip! Let's find the rainbow doors and collect all the stars.</p>
+        <p class="power" id="heroPower"></p>
         <button class="pill" id="playBtn" disabled>Let's play!</button>
       </div>
     </div>
@@ -520,15 +524,84 @@ const INLINE_LEVELS = null;
     ctx.restore();
   }
 
+  function drawCapybara(ctx, cx, cy, s, dir, t, squish = 0) {
+    // Mochi: a cozy caramel capybara with a little orange on her head and a pink flower by her ear.
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1 + squish * 0.12, 1 - squish * 0.12);
+    ctx.fillStyle = "rgba(120, 60, 120, 0.18)";
+    ctx.beginPath(); ctx.ellipse(0, s * 0.34, s * 0.32, s * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    const fur = "#e7b98a", line = "#b9825a", dark = "#c99368";
+    ctx.lineWidth = Math.max(1.5, s * 0.03);
+    // little round ears
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = fur; ctx.strokeStyle = line;
+      ctx.beginPath(); ctx.ellipse(side * s * 0.2, -s * 0.16, s * 0.065, s * 0.055, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f3c6b8";
+      ctx.beginPath(); ctx.ellipse(side * s * 0.2, -s * 0.155, s * 0.032, s * 0.026, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // feet
+    ctx.fillStyle = dark;
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(side * s * 0.16, s * 0.28, s * 0.07, s * 0.04, 0, 0, Math.PI * 2); ctx.fill(); }
+    // head + body: a soft, slightly boxy bean
+    ctx.fillStyle = fur; ctx.strokeStyle = line;
+    rrect(ctx, -s * 0.3, -s * 0.19, s * 0.6, s * 0.49, s * 0.22); ctx.fill(); ctx.stroke();
+    // orange with a leaf, wobbling gently on top
+    const wob = reduceMotion ? 0 : Math.sin(t / 420) * 0.08;
+    ctx.save();
+    ctx.translate(-s * 0.02, -s * 0.24); ctx.rotate(wob);
+    ctx.fillStyle = "#ffb347"; ctx.strokeStyle = "#e08a2a"; ctx.lineWidth = Math.max(1.2, s * 0.02);
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.075, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#7fd3a6";
+    ctx.beginPath(); ctx.ellipse(s * 0.05, -s * 0.07, s * 0.045, s * 0.02, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+    ctx.beginPath(); ctx.arc(-s * 0.025, -s * 0.025, s * 0.018, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // pink flower by the left ear
+    ctx.save();
+    ctx.translate(-s * 0.25, -s * 0.08);
+    ctx.fillStyle = "#ff8fbf";
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; ctx.beginPath(); ctx.arc(Math.cos(a) * s * 0.035, Math.sin(a) * s * 0.035, s * 0.028, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = "#ffd46b";
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.02, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (dir !== "up") {
+      // sleepy, content half-moon eyes
+      const look = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] || [0, 1];
+      const ex = look[0] * s * 0.05, ey = look[1] * s * 0.02;
+      ctx.strokeStyle = "#4a2347"; ctx.lineWidth = Math.max(1.4, s * 0.025); ctx.lineCap = "round";
+      for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(ex + side * s * 0.11, ey - s * 0.02, s * 0.035, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+      ctx.fillStyle = "rgba(255, 110, 165, 0.45)";
+      for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(ex + side * s * 0.19, ey + s * 0.06, s * 0.045, s * 0.028, 0, 0, Math.PI * 2); ctx.fill(); }
+      // big round snout with two nostrils and a tiny smile
+      ctx.fillStyle = "#d9a476";
+      ctx.beginPath(); ctx.ellipse(ex, ey + s * 0.1, s * 0.12, s * 0.085, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#6b3a3a";
+      for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(ex + side * s * 0.04, ey + s * 0.075, s * 0.016, s * 0.011, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.strokeStyle = "#6b3a3a"; ctx.lineWidth = Math.max(1.2, s * 0.018);
+      ctx.beginPath(); ctx.arc(ex, ey + s * 0.11, s * 0.035, 0.25, Math.PI - 0.25); ctx.stroke();
+    } else {
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.ellipse(0, s * 0.2, s * 0.05, s * 0.035, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Each friend has a small special power that only works in the surprise maze.
   const HEROES = {
-    bunny: { name: "Pip", label: "Bunny", draw: drawPip },
-    axolotl: { name: "Lolo", label: "Axolotl", draw: drawAxolotl },
-    unicorn: { name: "Luna", label: "Unicorn", draw: drawUnicorn },
+    bunny: { name: "Pip", label: "Bunny", draw: drawPip, power: "Quick hops", powerText: "hops a little faster" },
+    axolotl: { name: "Lolo", label: "Axolotl", draw: drawAxolotl, power: "Star sense", powerText: "can see stars twinkle through the fog" },
+    unicorn: { name: "Luna", label: "Unicorn", draw: drawUnicorn, power: "Horn glow", powerText: "can see a little further in the fog" },
+    capybara: { name: "Mochi", label: "Capybara", draw: drawCapybara, power: "Everyone's friend", powerText: "is friends with the sleepy ghost, so it never takes her stars" },
   };
+  // Is this friend's power switched on right now? Powers only work in the surprise maze.
+  const power = (kind) => heroKind === kind && levelIndex === -1;
+  const moveMs = () => (power("bunny") ? 90 : MOVE_MS);
+  const powerLine = () => `Special power: ${hero().name} ${hero().powerText}!`;
   let heroKind = store.get("pip.hero", "bunny");
   if (!HEROES[heroKind]) heroKind = "bunny";
   const hero = () => HEROES[heroKind];
-  const hintText = (def) => def.hint.replace(/\{name\}/g, hero().name);
+  const hintText = (def) => def.hint.replace(/\{name\}/g, hero().name) + (levelIndex === -1 ? " " + powerLine() : "");
 
   function drawKey(ctx, cx, cy, s, color, t) {
     const bob = reduceMotion ? 0 : Math.sin(t / 300 + cx) * s * 0.04;
@@ -621,8 +694,10 @@ const INLINE_LEVELS = null;
 
   function reveal() {
     if (!level.def.fog) return;
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      if (Math.abs(dx) + Math.abs(dy) > 3) continue;
+    // Luna's horn glow lights up one more step all around.
+    const r = power("unicorn") ? 3 : 2, reach = power("unicorn") ? 4 : 3;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.abs(dx) + Math.abs(dy) > reach) continue;
       s.revealed.add(K(s.x + dx, s.y + dy));
     }
   }
@@ -721,7 +796,7 @@ const INLINE_LEVELS = null;
     const item = s.items.get(nk);
     if (item === "T") {
       // The chest stays put until it's opened, so "Skip for now" leaves it here to come back to.
-      path = []; queued = null; setTimeout(openChest, MOVE_MS + 30);
+      path = []; queued = null; setTimeout(openChest, moveMs() + 30);
     } else if (item) {
       s.items.delete(nk);
       if (item === "*") { s.stars++; SFX.star(); sparkle(nx, ny, "#ffd46b", 16); }
@@ -776,7 +851,7 @@ const INLINE_LEVELS = null;
 
   function tryMove(dirName) {
     if (!started || won || chestOpen) return;
-    if (anim && performance.now() - anim.t0 < MOVE_MS) { queued = dirName; return; }
+    if (anim && performance.now() - anim.t0 < moveMs()) { queued = dirName; return; }
     step(dirName);
   }
 
@@ -799,6 +874,11 @@ const INLINE_LEVELS = null;
       title: "Whoosh!", icon: TORNADO_SVG, cls: "spin",
       text: `A friendly tornado! It will carry ${name} somewhere new in the maze.`, say: `Whoosh! A tornado!`,
       apply: tornado,
+    };
+    if (n === 5 && power("capybara")) return {
+      title: "Boo!", icon: GHOST_SVG, cls: "float",
+      text: `A sleepy little ghost! It's best friends with ${name}, so it keeps your stars safe and gives you a big hug.`, say: `Boo! It's ${name}'s ghost friend. Your stars are safe!`,
+      apply: () => { sparkle(s.x, s.y, "#ff7eb6", 20); [523, 659, 784].forEach((f, i) => tone(f, 0.14, "sine", 0.08, i * 0.1)); },
     };
     if (n === 5) return {
       title: "Boo!", icon: GHOST_SVG, cls: "float",
@@ -1245,7 +1325,7 @@ const INLINE_LEVELS = null;
     const tt = fmtTime(elapsed());
     if (tt !== shownTime) { shownTime = tt; $("timeNow").textContent = tt; }
     // advance animations and queued moves
-    if (anim && now - anim.t0 >= MOVE_MS) {
+    if (anim && now - anim.t0 >= moveMs()) {
       anim = null;
       if (queued) { const q = queued; queued = null; step(q); }
       else if (path.length) step(path.shift());
@@ -1276,7 +1356,7 @@ const INLINE_LEVELS = null;
       else drawKey(ctx, (x + 0.5) * tile, (y + 0.5) * tile, tile, KEY_COLORS[it], now);
     }
     // boxes
-    const p = anim ? ease(Math.min(1, (now - anim.t0) / MOVE_MS)) : 1;
+    const p = anim ? ease(Math.min(1, (now - anim.t0) / moveMs())) : 1;
     for (const k of s.blocks) {
       let [x, y] = k.split(",").map(Number);
       if (anim && anim.block && anim.block.to === k) { x = anim.block.fx + (anim.block.tx - anim.block.fx) * p; y = anim.block.fy + (anim.block.ty - anim.block.fy) * p; }
@@ -1297,6 +1377,17 @@ const INLINE_LEVELS = null;
     // fog
     if (level.def.fog) {
       for (let y = 0; y < level.H; y++) for (let x = 0; x < level.W; x++) if (!s.revealed.has(K(x, y))) drawFog(x, y, now);
+      // Lolo's star sense: hidden stars twinkle softly through the fog.
+      if (power("axolotl")) {
+        for (const [k, it] of s.items) {
+          if (it !== "*" || s.revealed.has(k)) continue;
+          const [x, y] = k.split(",").map(Number);
+          const tw = reduceMotion ? 0.8 : 0.55 + 0.4 * (Math.sin(now / 380 + x * 1.7 + y) + 1) / 2;
+          ctx.globalAlpha = tw; ctx.fillStyle = "#ffc93c";
+          starPath(ctx, (x + 0.5) * tile, (y + 0.5) * tile, tile * 0.24, reduceMotion ? 0 : now / 1500); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
     }
     // particles
     particles = particles.filter((q) => q.life > 0);
@@ -1338,6 +1429,7 @@ const INLINE_LEVELS = null;
     document.querySelectorAll(".hero").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.hero === kind)));
     $("heroName").textContent = hero().name;
     $("heroHello").textContent = `Hi, I'm ${hero().name}! Let's find the rainbow doors and collect all the stars.`;
+    $("heroPower").textContent = `Surprise maze power, ${hero().power}: ${hero().name} ${hero().powerText}.`;
     if (level) $("hint").textContent = hintText(level.def);
     if (speak) { tone(880, 0.1, "triangle", 0.08); say(`Hi, I'm ${hero().name} the ${hero().label.toLowerCase()}!`); }
   }
@@ -1407,7 +1499,7 @@ const INLINE_LEVELS = null;
       path = [];
       tryMove(b.dataset.dir);
       stop();
-      timer = setInterval(() => tryMove(b.dataset.dir), 190);
+      timer = setInterval(() => tryMove(b.dataset.dir), moveMs() + 70);
     });
     ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => b.addEventListener(ev, stop));
     b.addEventListener("click", (e) => { if (e.detail === 0) { ensureStarted(); tryMove(b.dataset.dir); } });
